@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>拼豆验券</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #FFE5EC 0%, #FFC8DD 50%, #FFAFCC 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 30px;
+            padding: 30px 25px;
+            box-shadow: 0 10px 40px rgba(255, 175, 204, 0.4);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #FF6B9D;
+            font-weight: 700;
+        }
+
+        .photo-preview {
+            display: none;
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: #F8F9FA;
+            aspect-ratio: 4/3;
+        }
+
+        .photo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .hint-text {
+            display: none;
+            text-align: center;
+            color: #FF85A1;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .form-section {
+            display: none;
+            animation: slideDown 0.4s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            color: #6B7280;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #FFC8DD;
+            border-radius: 16px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+            background: #FFFAFC;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: #FF6B9D;
+            box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.15);
+        }
+
+        .duration-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .duration-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #FFC8DD;
+            background: white;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #FF6B9D;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .duration-btn.active {
+            background: #FF6B9D;
+            color: white;
+            border-color: #FF6B9D;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #FF6B9D 0%, #FF85A1 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(255, 107, 157, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            box-shadow: 0 3px 10px rgba(255, 107, 157, 0.4);
+        }
+
+        .success-state {
+            display: none;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #4ADE80 0%, #22C55E 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 40px;
+            color: white;
+        }
+
+        .success-text {
+            font-size: 20px;
+            font-weight: 700;
+            color: #22C55E;
+        }
+
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 16px 32px;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            z-index: 1000;
+            display: none;
+        }
+
+        .toast.show {
+            display: block;
+            animation: fadeInOut 2s ease-in-out;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            15% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎀 拼豆验券</h1>
+        </div>
+
+        <div id="photoPreview" class="photo-preview">
+            <img id="capturedImage" src="" alt="照片">
+        </div>
+
+        <div id="hintText" class="hint-text">✨ 已拍！补填信息，一键通知老板核销</div>
+
+        <div id="formSection" class="form-section">
+            <div class="form-group">
+                <label class="form-label">座位号</label>
+                <select id="seatType" class="form-select" style="margin-bottom: 10px;">
+                    <option value="A">A区座位</option>
+                    <option value="B">B区座位</option>
+                    <option value="C">C区座位</option>
+                </select>
+                <select id="seatNumber" class="form-select">
+                    <option value="A01">A01</option>
+                    <option value="A02">A02</option>
+                    <option value="A03">A03</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">到店时间</label>
+                <input type="datetime-local" id="arrivalTime" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">预计拼多久</label>
+                <div class="duration-options">
+                    <button class="duration-btn active" data-value="1">1小时</button>
+                    <button class="duration-btn" data-value="2">2小时</button>
+                    <button class="duration-btn" data-value="全天">全天</button>
+                </div>
+                <input type="number" id="customDuration" class="form-input" placeholder="自定义时长（小时）" min="0.5" step="0.5">
+            </div>
+        </div>
+
+        <button id="captureBtn" class="btn btn-primary">📸 拍照验券</button>
+        <button id="notifyBtn" class="btn btn-primary hidden">💌 顾客已团券请核销</button>
+
+        <div id="successState" class="success-state">
+            <div class="success-icon">✓</div>
+            <div class="success-text">已通知老板，等待核销</div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <input type="file" id="fileInput" accept="image/*" capture="environment" style="display: none;">
+
+    <script>
+        const captureBtn = document.getElementById('captureBtn');
+        const notifyBtn = document.getElementById('notifyBtn');
+        const fileInput = document.getElementById('fileInput');
+        const photoPreview = document.getElementById('photoPreview');
+        const capturedImage = document.getElementById('capturedImage');
+        const hintText = document.getElementById('hintText');
+        const formSection = document.getElementById('formSection');
+        const arrivalTime = document.getElementById('arrivalTime');
+        const successState = document.getElementById('successState');
+        const toast = document.getElementById('toast');
+        const durationBtns = document.querySelectorAll('.duration-btn');
+        const customDuration = document.getElementById('customDuration');
+        const seatType = document.getElementById('seatType');
+        const seatNumber = document.getElementById('seatNumber');
+
+        let selectedDuration = 1;
+        let photoData = '';
+        
+        const seatOptions = {
+            'A': ['A01', 'A02', 'A03'],
+            'B': ['B01', 'B02', 'B03', 'B04', 'B05', 'B06'],
+            'C': ['C01', 'C02', 'C03', 'C04', 'C05', 'C06']
+        };
+        
+        seatType.addEventListener('change', () => {
+            const type = seatType.value;
+            const options = seatOptions[type];
+            seatNumber.innerHTML = '';
+            options.forEach(seat => {
+                const option = document.createElement('option');
+                option.value = seat;
+                option.textContent = seat;
+                seatNumber.appendChild(option);
+            });
+        });
+
+        function setCurrentTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            arrivalTime.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        captureBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    photoData = event.target.result;
+                    capturedImage.src = photoData;
+                    photoPreview.style.display = 'block';
+                    hintText.style.display = 'block';
+                    formSection.style.display = 'block';
+                    captureBtn.classList.add('hidden');
+                    notifyBtn.classList.remove('hidden');
+                    setCurrentTime();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        durationBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                durationBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedDuration = btn.dataset.value;
+                customDuration.value = '';
+            });
+        });
+
+        customDuration.addEventListener('input', () => {
+            if (customDuration.value) {
+                durationBtns.forEach(b => b.classList.remove('active'));
+                selectedDuration = parseFloat(customDuration.value);
+            }
+        });
+
+        notifyBtn.addEventListener('click', async () => {
+            const seat = document.getElementById('seatNumber').value;
+            const time = arrivalTime.value;
+            const dateObj = new Date(time);
+            const formattedTime = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日 ${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+            
+            let durationText;
+            if (selectedDuration === '全天') {
+                durationText = '全天';
+            } else {
+                durationText = `${selectedDuration}小时`;
+            }
+
+            const message = `🎀 拼豆验券通知\n\n座位号：${seat}\n到店时间：${formattedTime}\n预计时长：${durationText}\n\n顾客已团券请核销！`;
+
+            try {
+                await navigator.clipboard.writeText(message);
+                showToast('信息已复制，请粘贴到微信发给老板');
+                
+                formSection.classList.add('hidden');
+                hintText.classList.add('hidden');
+                notifyBtn.classList.add('hidden');
+                successState.style.display = 'block';
+            } catch (err) {
+                showToast('复制失败，请手动复制');
+            }
+        });
+    </script>
+</body>
+</html>
